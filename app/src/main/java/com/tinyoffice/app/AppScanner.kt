@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.Process
 import androidx.compose.ui.graphics.ImageBitmap
@@ -66,8 +67,10 @@ object AppScanner {
                     Worker(
                         pkg = stats.packageName,
                         label = pm.getApplicationLabel(info).toString(),
+                        // shrunk to 8x8 so it looks like pixel art on the office monitor
                         icon = iconCache[stats.packageName] ?: runCatching {
-                            pm.getApplicationIcon(info).toBitmap(96, 96).asImageBitmap()
+                            val big = pm.getApplicationIcon(info).toBitmap(64, 64)
+                            Bitmap.createScaledBitmap(big, 8, 8, true).asImageBitmap()
                         }.getOrNull()?.also { iconCache[stats.packageName] = it },
                         lastUsed = stats.lastTimeUsed,
                     )

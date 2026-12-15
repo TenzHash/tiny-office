@@ -7,20 +7,19 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,15 +29,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +81,7 @@ private fun TinyOfficeApp() {
     fun sendHome(w: Worker) {
         leaving[w.pkg] = clock.floatValue
         scope.launch {
-            delay(900)
+            delay(1200) // let the walk-out animation finish
             AppScanner.terminate(ctx, w.pkg)
             dismissed[w.pkg] = System.currentTimeMillis()
             workers = workers.filter { it.pkg != w.pkg }
@@ -109,92 +106,92 @@ private fun TinyOfficeApp() {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFFF5F0E3))
+            .background(GameColors.Bg)
     ) {
-        Header(ram)
+        Hud(ram, workers.size, Modifier.padding(8.dp))
 
-        when {
-            !hasAccess -> PermissionCard {
-                ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-            }
-            workers.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
-                Text(
-                    "The office is empty.\nOpen a few apps, then come back and meet your staff.",
-                    textAlign = TextAlign.Center,
-                    color = Color(0xFF6B7280),
-                )
-            }
-            else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                OfficeCanvas(workers, leaving, clock) { selected = it }
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                .border(4.dp, GameColors.Steel)
+        ) {
+            when {
+                !hasAccess -> Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) {
+                    PixelPanel {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            GameText("PRESS START", GameColors.Orange, 22)
+                            GameText(
+                                "YOUR STAFF NEEDS A BADGE.\nGRANT USAGE ACCESS SO TINY OFFICE CAN SEE WHICH APPS YOU USED RECENTLY.\nNOTHING LEAVES YOUR PHONE.",
+                                GameColors.Text, 12,
+                                Modifier,
+                            )
+                            PixelButton("GRANT ACCESS") {
+                                ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                            }
+                        }
+                    }
+                }
+
+                workers.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) {
+                    PixelPanel {
+                        GameText(
+                            "THE OFFICE IS EMPTY.\nOPEN A FEW APPS, THEN COME BACK TO MEET YOUR STAFF.",
+                            GameColors.Text, 12,
+                        )
+                    }
+                }
+
+                else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        OfficeCanvas(workers, leaving, clock, minHeight = maxHeight) { selected = it }
+                    }
+                }
             }
         }
     }
 
     selected?.let { w ->
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            title = { Text(w.label) },
-            text = {
-                Column {
-                    Text("Send this worker home? Android will end its background process and free its RAM.")
-                    TextButton(onClick = {
-                        ctx.startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${w.pkg}"))
-                        )
-                        selected = null
-                    }) { Text("Open App info (Force stop)") }
+        Dialog(onDismissRequest = { selected = null }) {
+            PixelPanel(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GameText(w.label.uppercase(), GameColors.Orange, 18)
+                    GameText(
+                        "SEND THIS WORKER HOME?\nANDROID WILL END ITS BACKGROUND PROCESS AND FREE ITS RAM.",
+                        GameColors.Text, 12,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PixelButton("SEND HOME", Modifier.weight(1f)) {
+                            selected = null
+                            sendHome(w)
+                        }
+                        PixelButton(
+                            "CANCEL", Modifier.weight(1f),
+                            color = GameColors.Steel, shadow = GameColors.EmptyBlock,
+                        ) { selected = null }
+                    }
+                    GameText(
+                        "OPEN APP INFO (FORCE STOP)",
+                        GameColors.Muted, 11,
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                ctx.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${w.pkg}"),
+                                    )
+                                )
+                                selected = null
+                            }
+                            .padding(vertical = 6.dp),
+                    )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { selected = null; sendHome(w) }) { Text("Send home") }
-            },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text("Cancel") } },
-        )
+            }
+        }
     }
 }
-
-@Composable
-private fun Header(ram: RamInfo) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Color(0xFF334155))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Tiny Office", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        LinearProgressIndicator(
-            progress = { ram.usedFraction },
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFFF59E0B),
-            trackColor = Color(0xFF64748B),
-        )
-        Text(
-            "Free RAM: ${gb(ram.availBytes)} of ${gb(ram.totalBytes)}   ·   tap a worker to send them home",
-            color = Color(0xFFE2E8F0),
-            fontSize = 12.sp,
-        )
-    }
-}
-
-@Composable
-private fun PermissionCard(onGrant: () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("Your staff needs a badge", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(
-            "Tiny Office needs Usage access to see which apps you used recently. " +
-                "Nothing leaves your phone.",
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(vertical = 16.dp),
-        )
-        Button(onClick = onGrant) { Text("Grant usage access") }
-    }
-}
-
-private fun gb(bytes: Long) = "%.1f GB".format(bytes / 1_073_741_824.0)

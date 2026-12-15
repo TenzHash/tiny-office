@@ -1,13 +1,21 @@
+<p align="center"><img src="docs/logo.png" width="160" alt="Tiny Office logo"></p>
+
 # Tiny Office
 
-An Android app that turns your recently used apps into miniature office workers.
-Each app gets a desk, a monitor showing its icon, and a little person typing away.
-Tap a worker to **send them home**, which asks Android to end that app's background
-process and free up RAM.
+A pixel-art office game that is secretly a RAM cleaner for Android.
+Each app you used recently becomes a tiny worker at a desk, typing at a monitor that
+shows the app's icon. Tap a worker to **send them home**: they walk out the door and
+Android ends that app's background process to free up RAM.
+
+![Art preview](docs/preview.png)
+
+*The preview above is rendered from the game's sprite data, not a phone screenshot.*
 
 - Recently used apps (last 10 min) are **working**; older ones are **napping** (Zzz).
-- The header shows how much RAM is free, updated after each termination.
-- Written in Kotlin with Jetpack Compose. The office is drawn on a single `Canvas`, no image assets.
+- A segmented RAM bar at the top works like a health bar: green, yellow, red.
+- All art is drawn in code from small sprite maps. There are no image assets, and the
+  launcher icon is a vector. Everything is original pixel art made for this project.
+- Written in Kotlin with Jetpack Compose.
 
 ## Build
 
@@ -25,7 +33,7 @@ Pushing to GitHub also builds it automatically: see **Actions → Build APK → 
 ## First run
 
 The app needs **Usage access** to know which apps you used recently. Tap
-*Grant usage access*, find *Tiny Office* in the list and switch it on.
+*Grant access*, find *Tiny Office* in the list and switch it on.
 Everything stays on the device.
 
 ## What Android allows (please read)
@@ -46,13 +54,17 @@ app uses, so this app works with what is available:
 | File | What it does |
 | --- | --- |
 | `AppScanner.kt` | Finds recent apps, reads RAM, terminates background processes |
-| `OfficeCanvas.kt` | Draws the office, workers and animations, handles taps |
+| `OfficeCanvas.kt` | Draws the pixel office, desks, workers and animations, handles taps |
+| `PixelArt.kt` | Turns sprite maps into crisp bitmaps, picks each worker's look from the app name |
+| `Sprites.kt` | Generated sprite data (characters, furniture, props) |
+| `PixelUi.kt` | Game-style panels, buttons, RAM bar and HUD |
 | `MainActivity.kt` | Screen, permission prompt, dialog, refresh logic |
 
-## Ideas for later
+## Changing the art
 
-Custom launcher icon, walking-to-the-door animation, sound effects, sorting desks by
-app size, a "fire everyone" button with confirmation, a home-screen widget.
+Sprites live as text maps in `Sprites.kt` (one character per pixel, with a palette).
+That file is generated, so edit the maps in your own tooling or tweak them by hand;
+each letter maps to a color in `DECOR_PALETTE` or `WORKER_FIXED`.
 
 ## License
 
