@@ -19,11 +19,11 @@ Android ends that app's background process to free up RAM.
 
 ## Build
 
-Open the folder in **Android Studio** (Koala or newer) and press Run.
+Open the folder in **Android Studio** (a recent stable release; AGP 9.5 needs JDK 17+) and press Run.
 Or from the command line, with the Android SDK installed:
 
 ```
-gradle wrapper --gradle-version 8.7   # once, generates ./gradlew
+gradle wrapper --gradle-version 9.6.0   # once, generates ./gradlew
 ./gradlew assembleDebug
 ```
 
