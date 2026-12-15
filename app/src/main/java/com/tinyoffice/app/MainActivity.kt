@@ -147,8 +147,11 @@ private fun TinyOfficeApp() {
                 }
 
                 else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // Capture before entering Column: ColumnScope and BoxWithConstraintsScope are both
+                    // @LayoutScopeMarker, so the outer scope's maxHeight isn't reachable implicitly.
+                    val visibleHeight = this.maxHeight
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        OfficeCanvas(workers, leaving, clock, minHeight = maxHeight) { selected = it }
+                        OfficeCanvas(workers, leaving, clock, minHeight = visibleHeight) { selected = it }
                     }
                 }
             }
