@@ -15,7 +15,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # No Android SDK setup step needed: ubuntu-latest runners ship with the
+      # SDK preinstalled ($ANDROID_HOME) and Gradle downloads any missing
+      # platform/build-tools itself.
+      - name: Accept SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.7
